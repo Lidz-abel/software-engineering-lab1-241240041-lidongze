@@ -102,7 +102,7 @@ def fuzz():
     destination.mkdir(parents=True, exist_ok=True)
     corpus = destination / "corpus"
     corpus.mkdir(exist_ok=True)
-    (corpus / "valid-title.json").write_bytes(b'{"title":"\\ud000"}')
+    (corpus / "valid-title.utf16").write_bytes(b'\x00\xd0')
     args = ["tools/fuzz_target.py", str(corpus), "-seed=241240041", "-runs=200000", "-max_len=128", "-timeout=3", "-artifact_prefix=" + str(destination / "") + os.sep]
     baseline = run("test/fuzz/atheris-baseline.txt", args, source=BASELINE / "src")
     crashes = sorted(destination.glob("crash-*"))
@@ -117,6 +117,8 @@ def fuzz():
     write_json(destination / "summary.json", {"tool": "Atheris / libFuzzer", "seed": 241240041,
         "budget_runs": 200000, "baseline_exit": baseline.returncode, "replay_baseline_exit": replay.returncode,
         "replay_fixed_exit": 0, "fixed_exit": 0, "crash_file": crash.name,
+        "input_encoding": "UTF-16-LE with surrogatepass; initial seed U+D000 is valid Unicode",
+        "atheris_version": importlib.metadata.version("atheris"),
         "crash_hex": crash.read_bytes().hex(), "crash_base64": base64.b64encode(crash.read_bytes()).decode(),
         "crash_kind": "uncaught UnicodeEncodeError at sqlite3 parameter binding; Python exception, not native memory corruption"})
 
