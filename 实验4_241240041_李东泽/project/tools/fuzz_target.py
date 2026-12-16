@@ -1,23 +1,20 @@
 """Atheris harness and ordinary CPython replay share the exact same target."""
 
-import json
 import sqlite3
 import sys
 from pathlib import Path
 
 
 def test_one_input(data):
-    """Validate a generated title and pass it to the actual SQLite text adapter."""
+    """Decode arbitrary UTF-16 code units, then exercise validation and SQLite."""
     from market.models import DomainError, text  # pylint: disable=import-outside-toplevel
 
     try:
-        document = json.loads(data)
-    except (ValueError, UnicodeError, RecursionError):
-        return
-    if not isinstance(document, dict) or "title" not in document:
+        title = data.decode("utf-16-le", errors="surrogatepass")
+    except UnicodeDecodeError:
         return
     try:
-        title = text(document["title"], "标题", 80)
+        title = text(title, "标题", 80)
     except DomainError:
         return
     with sqlite3.connect(":memory:") as connection:
@@ -33,6 +30,7 @@ def main():
 
     with atheris.instrument_imports():
         import market.models  # pylint: disable=import-outside-toplevel,unused-import
+    print("Target module: " + market.models.__file__, file=sys.stderr, flush=True)
     atheris.instrument_all()
     atheris.Setup(sys.argv, test_one_input)
     atheris.Fuzz()
